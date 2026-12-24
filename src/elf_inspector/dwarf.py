@@ -29,6 +29,18 @@ def bytes2str(b):
     return b.decode("latin-1")
 
 
+def to_str(value):
+    """
+    Return ``value`` as a string: decode bytes, and return an empty string for
+    None or empty bytes rather than their "b''" representation.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return bytes2str(value)
+    return str(value)
+
+
 def get_dwarf_paths(location, resolve=True):
     """
     Return a mapping of DWARF debug paths as:
@@ -142,8 +154,7 @@ def get_comp_dir(cu):
         return ""
     comp_dir = cutda.get("DW_AT_comp_dir")
     if comp_dir:
-        cdv = comp_dir.value
-        return cdv and isinstance(cdv, bytes) and bytes2str(cdv) or str(cdv)
+        return to_str(comp_dir.value)
     return ""
 
 
@@ -151,14 +162,10 @@ def get_full_path(die):
     """
     Return the full path filename for the compilation unit top file.
     """
-    comp_dir_attr = get_comp_dir(die.cu)
-
-    cdav = comp_dir_attr.value if comp_dir_attr else ""
-    comp_dir = bytes2str(cdav) if cdav else ""
+    comp_dir = get_comp_dir(die.cu)
 
     fname_attr = die.attributes.get("DW_AT_name")
-    fav = fname_attr.value if fname_attr else ""
-    fname = bytes2str(fav) if fav else ""
+    fname = to_str(fname_attr.value) if fname_attr else ""
     return posixpath.join(comp_dir, fname)
 
 
@@ -182,7 +189,7 @@ def get_file_path(file_attr, die, cu, comp_dir):
 
         if dir_index >= 0:
             idi = includes[dir_index]
-            directory = isinstance(idi, bytes) and bytes2str(idi) or str(idi)
+            directory = to_str(idi)
             if directory.startswith("."):
                 # TODO: this may not always be correct
                 directory = posixpath.join(comp_dir, directory)
@@ -190,6 +197,6 @@ def get_file_path(file_attr, die, cu, comp_dir):
             directory = comp_dir
 
         fen = file_entry.name
-        file_name = isinstance(fen, bytes) and bytes2str(fen) or str(fen)
+        file_name = to_str(fen)
         file_path = posixpath.join(directory, file_name)
         return file_path
